@@ -9,7 +9,7 @@ import sqlite3
 from collections import Counter
 from contextlib import contextmanager
 from datetime import date
-from decimal import Decimal
+from decimal import Decimal, ROUND_HALF_UP
 from pathlib import Path
 from typing import Annotated, Literal
 
@@ -44,6 +44,7 @@ def database():
 def initialize():
     with database() as db:
         db.executescript("""
+      CREATE TABLE IF NOT EXISTS conversions(kind TEXT, record_id INTEGER, currency TEXT, original TEXT, rate TEXT, PRIMARY KEY(kind,record_id));
       CREATE TABLE IF NOT EXISTS accounts(id INTEGER PRIMARY KEY,name TEXT UNIQUE COLLATE NOCASE,kind TEXT,opening INTEGER);
       CREATE TABLE IF NOT EXISTS entries(id INTEGER PRIMARY KEY,account INTEGER REFERENCES accounts(id),target INTEGER REFERENCES accounts(id),
         day TEXT,kind TEXT,merchant TEXT,category TEXT,amount INTEGER CHECK(amount>0));
@@ -53,6 +54,14 @@ def initialize():
 
 if not demo:
     initialize()
+else:
+    for existing in folder.glob("*.sqlite3"):
+        if re.fullmatch(r"[0-9a-f]{48}", existing.stem):
+            token = ledger_path.set(existing)
+            try:
+                initialize()
+            finally:
+                ledger_path.reset(token)
 
 
 def seed_demo():
@@ -121,7 +130,28 @@ class Account(BaseModel):
     opening: Annotated[Decimal, Field(decimal_places=2, ge=-10000000000, le=10000000000)] = 0
 
 
-class Entry(BaseModel):
+class ConvertedAmount(BaseModel):
+    currency: Literal["INR","USD","EUR","GBP","CAD","AUD","SGD","AED"] = "INR"
+    rate: Annotated[Decimal, Field(gt=0, le=100000, decimal_places=6)] | None = None
+
+    def in_paise(self):
+        if self.currency != "INR" and self.rate is None:
+            raise HTTPException(422, "Enter the exchange rate for this currency.")
+        if self.currency == "INR" and self.rate not in (None, Decimal(1)):
+            raise HTTPException(422, "INR uses an exchange rate of 1.")
+        paise = int((self.amount * (self.rate or Decimal(1)) * 100).quantize(Decimal(1), rounding=ROUND_HALF_UP))
+        if not 0 < paise <= 1000000000000:
+            raise HTTPException(422, "Converted amount is outside the supported range.")
+        return paise
+
+    def save_conversion(self, db, kind, record_id):
+        if self.currency == "INR":
+            return
+        db.execute("INSERT INTO conversions VALUES(?,?,?,?,?)",
+                   (kind, record_id, self.currency, str(self.amount), str(self.rate)))
+
+
+class Entry(ConvertedAmount):
     account: int
     target: int | None = None
     day: date
@@ -141,7 +171,7 @@ class Budget(BaseModel):
 def ledger():
     with database() as db:
         db.execute("BEGIN")
-        return {"demo":demo, **{table: [dict(row) for row in db.execute("SELECT * FROM " + table + order)]
+        return {"demo":demo, "conversions":[dict(r) for r in db.execute("SELECT * FROM conversions")], **{table: [dict(row) for row in db.execute("SELECT * FROM " + table + order)]
                 for table, order in [("accounts", " ORDER BY name"), ("entries", " ORDER BY day DESC,id DESC"), ("budgets", " ORDER BY category")]}}
 
 
@@ -161,7 +191,7 @@ def values(db, item):
     for key in (item.account,item.target):
         if key is not None and not db.execute("SELECT id FROM accounts WHERE id=?", (key,)).fetchone():
             raise HTTPException(422, "Unknown account.")
-    return (item.account,item.target,item.day.isoformat(),item.kind,item.merchant,item.category,int(item.amount*100))
+    return (item.account,item.target,item.day.isoformat(),item.kind,item.merchant,item.category,item.in_paise())
 
 
 insert = "INSERT INTO entries(account,target,day,kind,merchant,category,amount) VALUES(?,?,?,?,?,?,?)"
@@ -170,7 +200,8 @@ insert = "INSERT INTO entries(account,target,day,kind,merchant,category,amount) 
 @app.post("/api/entries")
 def add(item: Entry):
     with database() as db:
-        db.execute(insert, values(db,item))
+        cursor = db.execute(insert, values(db,item))
+        item.save_conversion(db, "entry", cursor.lastrowid)
     return {"ok": True}
 
 

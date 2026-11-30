@@ -61,3 +61,9 @@ Open **http://localhost:8091**. The named volume keeps your ledger across contai
 | Health check | GET /api/health returns the service status. |
 
 Demo cookies last 24 hours, and a Render restart or redeploy can reset demo records. Use fictional data in the hosted workspace.
+
+## Currency and exchange rates
+
+Open **Currency** to choose a display currency and enter the INR value of one unit. **Swap direction** reverses the calculator. Applying a display rate changes how balances appear. Billing records keep the exchange rate used when they were saved.
+
+Choose the billing currency when recording a transaction. The ledger shows the original amount and rate. Account openings, budget limits, CSV statements, and exports use INR. Rates are entered manually. Posted conversions round to the nearest paise, with half a paise rounded up.
