@@ -131,7 +131,7 @@ class Account(BaseModel):
 
 
 class ConvertedAmount(BaseModel):
-    currency: Literal["INR","USD","EUR","GBP","CAD","AUD","SGD","AED"] = "INR"
+    currency: Literal["INR","USD","EUR","GBP","CAD","AUD","SGD","AED","LKR"] = "INR"
     rate: Annotated[Decimal, Field(gt=0, le=100000, decimal_places=6)] | None = None
 
     def in_paise(self):
