@@ -1,12 +1,63 @@
-# PennyPilot
+<div align="center">
+  <img src="frontend/public/brand/pennypilot.png" width="84" height="84" alt="PennyPilot paper plane logo">
+  <h1>PennyPilot</h1>
+  <p>A personal finance ledger for following every rupee across accounts.</p>
+  <p><a href="#try-it">Try it</a> · <a href="#import-a-statement">Import a statement</a> · <a href="#run-your-own-ledger">Run your own ledger</a></p>
+</div>
 
-A personal INR ledger with accounts, transfers, monthly cash flow, category budgets, and CSV statement reconciliation. React, FastAPI and SQLite run together in one container.
+![PennyPilot overview showing account balances, six months of cash flow, and recent transactions](docs/overview.jpg)
+
+## Try it
+
+Start with **Overview** to see how much came in, how much went out, and what remains across your accounts. Change the reporting month to move the six-month chart and transaction list together.
+
+| Workspace | What you can do |
+| --- | --- |
+| **Overview** | Compare income and spending across six months. Total balance includes all recorded activity. |
+| **Ledger** | Filter by account, transaction type, merchant, category, or date text. Export the matching rows. |
+| **Accounts** | Track bank, cash, and credit card balances. Enter debt as a negative opening balance. |
+| **Budgets** | Set monthly category limits and compare each limit with recorded expenses. |
+
+**Try a transfer.** Move ₹500 from your bank account to your wallet. Both balances change, while total balance and monthly spending stay the same.
+
+## Import a statement
+
+Save your statement as CSV with one transaction per row. Amounts are in rupees. Use negative values for expenses and positive values for income.
+
+~~~csv
+Date,Merchant,Amount,Category
+2026-11-01,Salary,60000,Salary
+2026-11-03,Metro pass,-1100,Transport
+2026-11-04,Neighbourhood market,-425.50,Groceries
+~~~
+
+1. Open **Import CSV** and choose the account that issued the statement.
+2. Select the file and map its column names. Dates use YYYY-MM-DD. Category is optional.
+3. Select **Preview statement** to see new rows and likely duplicates, then confirm the import.
+
+Matching uses account, date, merchant, direction and amount. If two identical purchases appear on a statement and only one is already recorded, the importer adds the second. It checks again when you confirm.
+
+## Run your own ledger
+
+From the repository root, build and start the single container with Podman.
 
 ~~~sh
 podman build -t pennypilot .
-podman run --rm -p 127.0.0.1:8091:8080 -v pennypilot-data:/app/data pennypilot
+podman run --rm --name pennypilot \
+  -p 127.0.0.1:8091:8080 \
+  -v pennypilot-data:/app/data \
+  pennypilot
 ~~~
 
-Open http://localhost:8091. This is a single-user local app. The named volume keeps records between runs. A negative opening balance represents money owed on a credit card.
+Open **http://localhost:8091**. The named volume keeps your ledger across container restarts. The local app is single-user and has no login. The loopback port binding keeps access on your machine.
 
-Create an account, then record income, expenses or transfers. Transfers affect both account balances and are excluded from spending totals. For imports, map an ISO date, merchant and signed decimal amount (expenses negative). An optional category column can supply spending categories. Preview before importing. Matching date, merchant, amount and account are compared against existing entries, preserving repeated purchases in the same statement. The ledger exports the filtered rows.
+## Inside the package
+
+| Layer | Implementation |
+| --- | --- |
+| Interface | React and Vite. FastAPI serves the compiled frontend and API on the same origin. |
+| Ledger | SQLite stores opening balances, transactions and limits in integer paise. |
+| Hosted demo | Render runs the Docker image with PENNYPILOT_DEMO=1. A browser cookie selects an isolated ledger preloaded with six months of fictional activity. |
+| Health check | GET /api/health returns the service status. |
+
+Demo cookies last 24 hours, and a Render restart or redeploy can reset demo records. Use fictional data in the hosted workspace.
