@@ -64,6 +64,16 @@ Demo cookies last 24 hours, and a Render restart or redeploy can reset demo reco
 
 ## Currency and exchange rates
 
-Open **Currency** to choose a display currency and enter the INR value of one unit. **Swap direction** reverses the calculator. Applying a display rate changes how balances appear. Billing records keep the exchange rate used when they were saved.
+Open **Settings · Currency** to choose a display currency and enter the INR value of one unit. **Swap direction** reverses the calculator. Applying a display rate changes how balances appear. Billing records keep the exchange rate used when they were saved.
 
-Choose the billing currency when recording a transaction. The ledger shows the original amount and rate. Account openings, budget limits, CSV statements, and exports use INR. Rates are entered manually. Posted conversions round to the nearest paise, with half a paise rounded up.
+Choose the billing currency when recording a transaction. The ledger shows the original amount and rate. Account openings, budget limits, CSV statements, and exports use INR. Posted conversions round to the nearest paise, with half a paise rounded up.
+
+### Automatic exchange rates
+
+Supported currencies: ₹ INR, $ USD, € EUR, £ GBP, C$ CAD, A$ AUD, S$ SGD, د.إ AED and රු. LKR. Symbols are disambiguated for dollar currencies.
+
+- Provider: [ExchangeRate-API open access](https://www.exchangerate-api.com/docs/free). No API key or paid account required.
+- Endpoint: `GET https://open.er-api.com/v6/latest/INR`. Rates update daily, not tick-by-tick. Conversions calculate instantly.
+- The browser caches rates until the provider's next update and checks hourly while open. Automatic updates apply to the saved display currency and billing forms. Manual overrides remain available; if the provider is unreachable, use a saved or manual rate.
+- Default currency, rate and automatic/manual preference persist in browser storage. Posted transactions retain their original rate; historical ledger values are not rewritten. INR remains the underlying accounting currency.
+- [Rates By Exchange Rate API](https://www.exchangerate-api.com). Rates are indicative, not guaranteed bank settlement prices.
