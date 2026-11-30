@@ -2,7 +2,7 @@
   <img src="frontend/public/brand/pennypilot.png" width="84" height="84" alt="PennyPilot paper plane logo">
   <h1>PennyPilot</h1>
   <p>A personal finance ledger for following every rupee across accounts.</p>
-  <p><a href="#try-it">Try it</a> · <a href="#import-a-statement">Import a statement</a> · <a href="#run-your-own-ledger">Run your own ledger</a></p>
+  <p><strong><a href="https://pennypilot-2t7o.onrender.com">Open live demo</a></strong> · <a href="#try-it">Walkthrough</a> · <a href="#import-a-statement">Import a statement</a> · <a href="#run-your-own-ledger">Run your own ledger</a></p>
 </div>
 
 ![PennyPilot overview showing account balances, six months of cash flow, and recent transactions](docs/overview.jpg)
